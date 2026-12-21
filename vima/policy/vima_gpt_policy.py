@@ -259,6 +259,7 @@ class VIMAGPTPolicy(nn.Module):
         return self.action_decoder(predicted_action_tokens)
 
     def discretize_action(self, action):
+        action = {key: value.clone() for key, value in action.items()}
         device = action["pose0_position"].device
         boundary_x = torch.linspace(
             start=0, end=1, steps=self._n_discrete_x_bins, device=device
@@ -293,7 +294,10 @@ class VIMAGPTPolicy(nn.Module):
         return action
 
     def _de_discretize_actions(self, actions):
-        actions = {k: v.float() for k, v in actions.items()}
+        actions = {
+            key: value.to(dtype=torch.float32, copy=True)
+            for key, value in actions.items()
+        }
         actions["pose0_position"][..., 0] = (
             actions["pose0_position"][..., 0] / self._n_discrete_x_bins
         )
